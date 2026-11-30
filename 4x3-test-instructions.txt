@@ -38,11 +38,12 @@ Queue at least four items:
 9. Clear the queue. Queue one owned item for sale, then three items to
    buy. Note which item the large next-item icon shows and what each
    preview shows. Report whether the first buy item is missing from
-   the icons. This behavior comes from the original mod and is untested.
+   the icons. This behavior comes from the original mod.
 
 Report the resolution and what passed or failed. If something looks wrong,
 screenshots of both the open shop and the gameplay HUD will help locate it.
 
 The maintainer reported the 1-item build (steps 1-4) working in-game on
-2026-10-24. The 2- and 3-item versions (steps 5-9) are not yet tested.
+2026-10-24, and the 1-, 2-, and 3-item builds tested and validated
+in-game on 2026-11-30.
 This checklist remains available for regression testing of future changes.

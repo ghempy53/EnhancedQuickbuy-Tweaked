@@ -14,8 +14,12 @@ SHA-256:
 353583e1ea75d9a640127e937e771f8ea0ea657ec0d4432a2f2ff709386b576e
 
 Both are built from the in-game-tested 1-item pak07_dir.vpk (8e2e447b...).
-That file is unchanged and remains the 1-item option. Neither variant
-has been tested in-game.
+That file is unchanged and remains the 1-item option.
+
+On 2026-11-30, the maintainer reported the 1-, 2-, and 3-item builds
+tested and validated in-game. This is user-reported testing, separate
+from the local checks below. The report does not list the resolutions
+or individual checklist steps covered.
 
 REQUEST
 
@@ -119,12 +123,13 @@ bytenode 4:3 HUD, whose item and ability bars are not in this package.
 Hidden slots are still updated by the script, matching the original
 mod's 0.1-second refresh.
 
-Queued sales (untested, inherited from the original mod): previews
+Queued sales (inherited from the original mod): previews
 always start at the second buy-queue item. The stylesheet suggests the
 game's next-item icon can show a queued sale instead. If so, the HUD
 would show the sale icon with the first buy item's amount, then the
-second buy item. The first buy item would not appear as an icon. This
-needs an in-game check (4x3-test-instructions.txt, step 9).
+second buy item. The first buy item would not appear as an icon. The
+in-game report does not single out this case (4x3-test-instructions.txt,
+step 9).
 
 The mocked amount checks cover queued sales, but not recipe discounts.
 Recipe discounts apply only to upgrades in the script's English

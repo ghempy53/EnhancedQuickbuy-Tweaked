@@ -67,7 +67,7 @@ The top **Total Cost** box retains the original queue-total calculation, includi
 
 ## Using the 4:3 HUD
 
-Keep the companion HUD's `pak48_dir.vpk` installed and replace only the previous Enhanced Quickbuy VPK with one of the `pak07_dir.vpk` files above. Load only one Enhanced Quickbuy version at a time. The companion's resources are not bundled in this package. The extra previews in the 2- and 3-item versions are wider than the 1-item HUD and have not yet been checked in-game at 4:3.
+Keep the companion HUD's `pak48_dir.vpk` installed and replace only the previous Enhanced Quickbuy VPK with one of the `pak07_dir.vpk` files above. Load only one Enhanced Quickbuy version at a time. The companion's resources are not bundled in this package. The extra previews in the 2- and 3-item versions are wider than the 1-item HUD. The in-game report below does not say whether 4:3 was covered.
 
 The [test checklist](4x3-test-instructions.txt) covers the shop and gameplay HUD at 1280×960 and provides a quick pricing check for future changes.
 
@@ -85,7 +85,7 @@ The 2- and 3-item versions change only one stylesheet rule in that tested build.
 - 168 mocked HUD-visibility scenarios each;
 - the price examples above, with and without a queued sale.
 
-They **have not been tested in-game yet**.
+The maintainer reported the 1-, 2-, and 3-item versions **tested and validated in-game on 2026-11-30**. The report does not list the resolutions or individual checklist steps covered.
 
 The build and test scripts are in [tools/](tools/README.md). `python3 -I tools/build_variants.py --check` reproduces both variants byte-for-byte from the 1-item VPK.
 
