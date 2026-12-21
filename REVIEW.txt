@@ -1,3 +1,67 @@
+EnhancedQuickbuy-Tweaked — Better Builds browser dismissal
+Review date: 2026-12-21
+
+CURRENT PACKAGES
+
+pak07_dir.vpk  (1 item, 104856 bytes)
+5cb97391e4159b44f41b6021a8885f8fe1f3db3ae18001d1e59175e889ed3819
+variants/2-items/pak07_dir.vpk  (104888 bytes)
+62d283c8eb540bcf993755cf19952355bec3fe927eb7796476c5fb749208bf39
+variants/3-items/pak07_dir.vpk  (104872 bytes)
+111104f788c77b0edd205f488328c2efd4e51aa3293db150ed0e2b4283b7e992
+
+REPORT AND EVIDENCE
+
+The entire item HUD was reported missing after opening and closing the
+build browser with Better Builds. The installed files and the live panel
+state are unknown. The last in-game confirmation below predates this fix.
+
+Compared cad9bed with Better Builds 1.0.0, GameBanana mod 725437,
+file 1841733 (build_gem.zip). Its pak01_dir.vpk has SHA-256
+ab6a918469749adb35b500318bc2b5ddbbe01195cac8e87458e7f51643b25659.
+The two archives have five resources each and zero shared paths. The
+Better Builds popup retains the native Back and Cancel handlers and adds
+GemList under HeroBuildSelector. No companion files are bundled.
+
+The offline GameTracking-Deadlock reference at f01138fa6ce7 shows why
+one local class can hide purchased items, souls and Quickbuy together.
+In panorama/layout/hud.xml (303–321), all three share StatsAndModsContainer.
+In panorama/styles/hud.css (3333), gEditingBuilds collapses that panel.
+In the Hideout, gShopOpen also controls its shop opacity (3834–3846).
+The shop and active stats have independent listeners for both classes
+in layout/citadel_hud_hero_shop.xml and citadel_hud_active_player_stats.xml.
+These rules explain a possible failure. The actual trigger is unconfirmed.
+
+CHANGE AND CHECKS
+
+Only panorama/scripts/hud_quickbuy_total_summary.vjs_c changed in each
+archive. After observing a visible Better Builds popup in the same HUD,
+Quickbuy checks up to ten refreshes after dismissal. A mismatch must
+persist for four consecutive 0.1s samples with the shop and active stats
+in agreement and the build editor inactive. Only the item panel's stale
+class or classes are corrected, once. The script never sets visibility,
+changes global state or dispatches browser actions. It schedules its next
+refresh before reading queue rows so a removed row cannot end the loop.
+
+All three packages rebuilt byte-for-byte. Archive CRC32 and MD5 checks,
+resource alignment, Modlock v0.1.150 decompilation and script comparisons
+passed. Both archive orders produced identical resource maps with Better
+Builds. All four non-script resources match the corresponding cad9bed
+package, including the 4:3 and preview rules.
+
+The old script failed with an injected stale edit class after dismissal.
+The new one passed 531 checks including 21 browser cases, or 701 with
+the original mod's reference CSS. The tests simulate Panorama.
+
+WINDOWS CHECK STILL OPEN
+
+With Better Builds and one Quickbuy VPK, open the build browser from the
+shop and back out without selecting a build. Check that the item slots
+remain visible. If they disappear, stop and restore the previous Quickbuy
+file from cad9bed with the game closed.
+
+========================================================================
+
 EnhancedQuickbuy-Tweaked — 2- and 3-item HUD variants
 Review date: 2026-11-27
 
