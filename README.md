@@ -18,9 +18,9 @@ The game only loads the file if it is named exactly `pak07_dir.vpk`. If your bro
 
 | Version | Size in bytes |
 | --- | --- |
-| 1 item | 101522 |
-| 2 items | 101554 |
-| 3 items | 101538 |
+| 1 item | 104856 |
+| 2 items | 104888 |
+| 3 items | 104872 |
 
 [REVIEW.txt](REVIEW.txt) lists the SHA-256 of each.
 
@@ -65,6 +65,10 @@ The top **Total Cost** box retains the original queue-total calculation, includi
 - The obsolete **Souls needed in shop** option is removed. Its legacy saved value cannot hide the Total Cost box or change the gameplay HUD amount.
 - **Items shown** remains in the settings. The file you choose sets the maximum number of HUD items. In the 2- and 3-item versions, the slider can lower that number but cannot raise it. The default of 3 shows the full count for either version. The 1-item version ignores the slider.
 
+## Using Better Builds
+
+Keep [Better Builds 1.0.0](https://gamebanana.com/mods/725437) installed separately. All three Quickbuy versions now check for a stuck item HUD when you close the build browser. No load-order change is needed. The fix still needs confirmation in Deadlock on Windows.
+
 ## Using the 4:3 HUD
 
 Keep the companion HUD's `pak48_dir.vpk` installed and replace only the previous Enhanced Quickbuy VPK with one of the `pak07_dir.vpk` files above. Load only one Enhanced Quickbuy version at a time. The companion's resources are not bundled in this package. The extra previews in the 2- and 3-item versions are wider than the 1-item HUD. The in-game report below does not say whether 4:3 was covered.
@@ -75,19 +79,9 @@ The companion inspected was [4x3 Fixes by bytenode](https://gamebanana.com/mods/
 
 ## Verification status
 
-The 1-item package passed archive integrity checks, Source 2 Viewer verification/decompilation, and **30 mocked integration tests**. There are no duplicate resource paths between this package's five resources and the supplied companion's 18 resources; their combined resource map is identical in either archive order. These checks cover calculations, refresh behavior, panel structure, and selected CSS rules; they do not render Deadlock.
+The current VPKs passed archive checks, decompilation, and 531 automated checks covering the HUD, pricing, and build browser transitions. The tests simulate the game UI. See [REVIEW.txt](REVIEW.txt) for the package hashes and [tools](tools/README.md) for the build and test commands.
 
-The maintainer reported this compatibility build **working in-game on 2026-10-24** after testing. That confirmation is separate from the local automated checks and does not establish support for every resolution or HUD mod. See [REVIEW.txt](REVIEW.txt) for the artifact hash and verification details.
-
-The 2- and 3-item versions change only one stylesheet rule in that tested build. Their other four resources are byte-identical to the 1-item version. They passed:
-
-- archive and resource-structure checks;
-- 168 mocked HUD-visibility scenarios each;
-- the price examples above, with and without a queued sale.
-
-The maintainer reported the 1-, 2-, and 3-item versions **tested and validated in-game on 2026-11-30**. The report does not list the resolutions or individual checklist steps covered.
-
-The build and test scripts are in [tools/](tools/README.md). `python3 -I tools/build_variants.py --check` reproduces both variants byte-for-byte from the 1-item VPK.
+The maintainer confirmed all three **previous** versions in game on 2026-11-30. This update changes only the Quickbuy script in each package. The layouts and 4:3 styles are unchanged.
 
 ## Credits
 
