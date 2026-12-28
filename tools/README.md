@@ -4,6 +4,18 @@ These scripts rebuild and check the HUD-count variants. They are not part of any
 
 Run them from the repository root.
 
+## Rebuild or verify the 1-item VPK
+
+Start with the previously tested 1-item package from this repository. The command below needs that commit in your local Git history.
+
+```bash
+base=$(mktemp)
+git show cad9bed62dea6399e6a0a7b3d19aa89e87cc1601:pak07_dir.vpk > "$base"
+python3 -I tools/build_compat.py "$base" --check
+```
+
+The builder verifies the input SHA-256, inserts [the browser recovery code](../src/build_browser.js) into the existing script and moves scheduling ahead of queue reads. It verifies the new script bytes and archive integrity. Omit `--check` to write the root VPK, then rebuild both variants.
+
 ## Rebuild or verify the 2- and 3-item VPKs
 
 ```bash
@@ -33,9 +45,11 @@ The test runs the packaged script against a mocked Panorama panel tree. It resol
 - queue sizes 0–6;
 - the Items shown setting, unset or 1–5;
 - gameplay, shop open, dead, and HUD-items-off states;
-- the documented price examples, with and without a queued sale.
+- the documented price examples, with and without a queued sale;
+- a simulated Better Builds popup closing, hiding, reopening and losing panels during refresh;
+- recovery from injected stale item HUD classes, with controls for a native browser, normal close, actual editing, conflicting state, missing panels and a disabled mod.
 
-It does not render Deadlock, so it cannot check layout, overlap, or clipping.
+The browser tests use the shared script once, with the 1-item CSS and two native visibility rules. They simulate the observed panel structure and inject the stale state. They cannot establish that the live client enters that state or check layout, overlap, or clipping.
 
 To include the original mod as a reference run, pass its VPK to the extract step with `--original <path>`. It is not included in this repository. The script checks it against the SHA-256 recorded in `REVIEW.txt`.
 

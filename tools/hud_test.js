@@ -33,6 +33,9 @@ class Panel {
 		if (parent) parent.children.push(this);
 	}
 	add(type, id, classes) { return new Panel(type, id, classes, this); }
+	get paneltype() { return this.type; }
+	IsValid() { return true; }
+	FindChild(id) { return this.children.find(c => c.id === id) || null; }
 	FindChildTraverse(id) {
 		for (const c of this.children) {
 			if (c.id === id) return c;
@@ -116,7 +119,10 @@ const loadScript = ctx => {
 		RegisterForUnhandledEvent: (name, fn) => { ummHandler = fn; },
 	};
 	vm.runInNewContext(SCRIPT, { $, JSON, Math, Number, String, Object, isFinite, parseInt });
-	const tick = () => { const fns = scheduled; scheduled = []; fns.forEach(f => f()); };
+	const tick = () => {
+		assert.strictEqual(scheduled.length, 1, 'expected a single Quickbuy refresh');
+		scheduled.shift()();
+	};
 	tick(); // initial $.Schedule(0.0, ...)
 	const umm = (key, value) => ummHandler(JSON.stringify({ umm: 1, t: 'set', id: 'enhanced_quickbuy', key, value }));
 	return { tick, umm };
@@ -277,5 +283,147 @@ for (const [name, v] of Object.entries(variants)) {
 		assert.deepStrictEqual(shown, example.labels.slice(0, Math.min(3, v.max)), `${name} price example`);
 		checks++;
 	}
+}
+
+// The builds share one script. Mirror the native HUD branch and the two
+// visibility rules in hud.css, including the parent of the purchased items.
+const hudRules = parseCss(`
+	#StatsAndModsContainer { visibility: visible; }
+	#StatsAndModsContainer.gEditingBuilds { visibility: collapse; }
+` + fs.readFileSync(path.join(DIR, 'css_1.css'), 'utf8'));
+
+function browserFixture({ betterBuilds = true, hidden = false } = {}) {
+	const { hud, ctx } = buildTree();
+	const core = hud.add('Panel', '', 'HudCore');
+	const shop = core.add('CitadelHudHeroShop', 'CitadelHudHeroShop', 'gShopOpen');
+	const stats = core.add('CitadelHudActivePlayerStats', 'hudActivePlayerStats', 'gShopOpen');
+	const editor = core.add('CitadelHudHeroBuilds', 'CitadelHudHeroBuilds');
+	const items = core.add('Panel', 'StatsAndModsContainer', 'gShopOpen');
+	const lower = items.add('Panel', 'LowerLeft');
+	const slots = lower.add('Panel', 'ModsContainer');
+	for (const panel of [hud.FindChild('CurrentGoldAmount'), ctx]) {
+		hud.children.splice(hud.children.indexOf(panel), 1);
+		lower.children.push(panel);
+		panel.parent = lower;
+	}
+	const manager = hud.add('PopupManager', 'PopupManager');
+	const popup = manager.add('PopupBuildBrowser', '', hidden ? 'PopupPanel Hidden' : 'PopupPanel');
+	const selector = popup.add('Panel', 'BuildsContent').add('CitadelHeroBuildsSelector', 'HeroBuildSelector');
+	if (betterBuilds) selector.add('Panel', 'GemList');
+	const writes = [];
+	items.SetHasClass = (name, on) => {
+		writes.push([name, on]);
+		Panel.prototype.SetHasClass.call(items, name, on);
+	};
+	setQueue(ctx, [800, 800], 300);
+	const { tick, umm } = loadScript(ctx);
+	const advance = n => { for (let i = 0; i < n; i++) tick(); };
+	return { hud, core, shop, stats, editor, items, slots, ctx, manager, popup, selector, writes, advance, umm };
+}
+
+for (const close of ['hidden', 'removed']) {
+	const f = browserFixture();
+	f.items.classes.add('gEditingBuilds');
+	f.advance(5);
+	assert(!isShown(hudRules, f.slots) && !isShown(hudRules, f.ctx));
+	assert.deepStrictEqual(f.writes, [], 'the open browser owns the transition');
+	if (close === 'hidden') f.popup.classes.add('Hidden');
+	else f.manager.children = [];
+	f.advance(2);
+	assert.deepStrictEqual(f.writes, [], 'allow time for the native close animation');
+	f.advance(5);
+	assert(isShown(hudRules, f.slots) && isShown(hudRules, f.ctx), `item HUD still hidden after browser ${close}`);
+	f.shop.classes.clear();
+	f.stats.classes.clear();
+	f.items.classes.clear();
+	setQueue(f.ctx, [1200], 400);
+	f.advance(2);
+	assert(isShown(hudRules, f.ctx.FindChild('HudMini')));
+	assert.strictEqual(f.ctx.FindChildTraverse('QuickbuyNextSoulsNeededLabel').text, '800');
+	f.items.classes.add('gEditingBuilds');
+	f.advance(15);
+	assert.deepStrictEqual(f.writes, [['gEditingBuilds', false]], 'one repair per close');
+	checks++;
+}
+
+for (const open of [false, true]) {
+	const f = browserFixture();
+	f.manager.children = [];
+	f.shop.SetHasClass('gShopOpen', open);
+	f.stats.SetHasClass('gShopOpen', open);
+	Panel.prototype.SetHasClass.call(f.items, 'gShopOpen', !open);
+	f.advance(10);
+	assert.deepStrictEqual(f.writes, [['gShopOpen', open]]);
+	assert.strictEqual(isShown(hudRules, f.ctx.FindChild('HudMini')), !open);
+	checks++;
+}
+
+for (const [name, change] of Object.entries({
+	'normal close': f => f.items.classes.delete('gEditingBuilds'),
+	'active editor': f => f.editor.classes.add('gEditingBuilds'),
+	'shop editing': f => f.shop.classes.add('gEditingBuilds'),
+	'stats editing': f => f.stats.classes.add('gEditingBuilds'),
+	'conflicting shop state': f => f.stats.classes.clear(),
+	'missing editor': f => f.core.children.splice(f.core.children.indexOf(f.editor), 1),
+	'detached branch': f => f.core.children.splice(f.core.children.indexOf(f.items), 1),
+	'expired visit': f => {
+		f.items.classes.delete('gEditingBuilds');
+		f.advance(11);
+		f.items.classes.add('gEditingBuilds');
+	},
+	'replaced manager': f => { f.manager.id = 'Old'; f.hud.add('PopupManager', 'PopupManager'); },
+	'disabled mod': f => f.umm('enabled', false),
+	'quick reopen': f => { f.advance(2); f.manager.children.push(f.popup); },
+	'overlapping popups': f => {
+		f.popup.classes.add('Hidden');
+		f.manager.children.push(f.popup);
+		f.manager.add('PopupBuildBrowser', '', 'PopupPanel').add('Panel', 'HeroBuildSelector').add('Panel', 'GemList');
+	},
+	'native recovery': f => { f.advance(2); f.items.classes.delete('gEditingBuilds'); },
+})) {
+	const f = browserFixture();
+	f.items.classes.add('gEditingBuilds');
+	f.manager.children = [];
+	change(f);
+	f.advance(15);
+	assert.deepStrictEqual(f.writes, [], name);
+	checks++;
+}
+for (const options of [{ betterBuilds: false }, { hidden: true }]) {
+	const f = browserFixture(options);
+	f.items.classes.add('gEditingBuilds');
+	f.manager.children = [];
+	f.advance(12);
+	assert.deepStrictEqual(f.writes, [], 'no visible Better Builds browser was observed');
+	checks++;
+}
+{
+	const f = browserFixture();
+	f.items.classes.add('gEditingBuilds');
+	f.manager.children = [];
+	f.stats.classes.add('gEditingBuilds');
+	f.advance(2);
+	f.stats.classes.delete('gEditingBuilds');
+	f.advance(3);
+	assert.deepStrictEqual(f.writes, [], 'wait for four matching samples');
+	f.advance(1);
+	assert.deepStrictEqual(f.writes, [['gEditingBuilds', false]], 'late peer release');
+	checks++;
+}
+{
+	const f = browserFixture();
+	f.popup.IsValid = () => { throw new Error('popup removed'); };
+	setQueue(f.ctx, [1800], 300);
+	f.advance(1);
+	assert.strictEqual(f.ctx.FindChildTraverse('QuickbuyNextSoulsNeededLabel').text, '1500');
+	f.manager.children = [];
+	const row = f.ctx.FindChild('QuickbuyQueue').GetChild(0);
+	row.BHasClass = () => { throw new Error('row removed'); };
+	assert.throws(() => f.advance(1), /row removed/);
+	setQueue(f.ctx, [2200], 300);
+	f.advance(1);
+	assert.strictEqual(f.ctx.FindChildTraverse('QuickbuyNextSoulsNeededLabel').text, '1900');
+	assert.deepStrictEqual(f.writes, []);
+	checks++;
 }
 console.log(`OK: ${checks} checks passed (including ${priceExamples.length * Object.keys(variants).length} price examples)`);
