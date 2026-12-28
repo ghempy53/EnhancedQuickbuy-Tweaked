@@ -80,6 +80,30 @@
 	margin-top: 0px;
 }
 
+/* Live measurements override the aspect ratio guesses above. The file's
+   preview cap and the player's visibility settings still apply. */
+.EqbRowPreviews #QuickbuyUpcomingPreviewContainer
+{
+	flow-children: right;
+}
+
+.EqbRowPreviews .QuickbuyUpcomingPreviewSlot
+{
+	margin-right: 8px;
+	margin-top: 0px;
+}
+
+.EqbStackPreviews #QuickbuyUpcomingPreviewContainer
+{
+	flow-children: up;
+}
+
+.EqbStackPreviews .QuickbuyUpcomingPreviewSlot
+{
+	margin-right: 0px;
+	margin-top: 8px;
+}
+
 /* An extra shop listener on an outer HUD must not shift the queue
    independently of the two cards. The 4:3 shop overrides follow below. */
 .gShopOpen .gShopOpen .QuickbuyQueueOuter

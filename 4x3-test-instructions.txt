@@ -9,9 +9,9 @@ At 1280x960:
    backgrounds/icons and align above the queue, without covering the shop.
 2. Add, reorder, and remove items; fill and scroll a long queue. Check that
    rows show normal prices without fractions and all buttons still work.
-3. Close the shop. At 4:3 the next item and its price should be above
-   the Broker with no count or blue corner patch. Stop if the Broker
-   is covered. Buy or remove the first item and check the next amount.
+3. Close the shop. Look for the next icon and price beside the inventory
+   or above its last slot if space is tight. Stop if they cover any slot.
+   Buy or remove the first item and check the next amount.
 4. Confirm the 4:3 HUD's health, abilities, item slots, and shop layout
    remain usable. Also check the usual widescreen setup for regressions.
 
@@ -26,8 +26,8 @@ the 4:3 HUD, then again at your usual widescreen resolution without it.
 Queue at least four items:
 5. Close the shop. Confirm the 2-item file shows the next item plus one
    preview, and the 3-item file shows the next item plus two previews.
-   At 4:3 look above the abilities for previews. At 16:10 the previews
-   stack upwards. Neither should cover the health bar or abilities.
+   Previews should stack upward when they cannot fit in one row.
+   Neither should cover the health bar or abilities.
 6. Hold 300 souls and queue three different 800-soul items, none of
    which upgrades another, with no queued sales. In queue order the
    amounts should read 500, 1300, 2100. The 2-item file shows only 500

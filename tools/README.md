@@ -14,7 +14,7 @@ git show cad9bed62dea6399e6a0a7b3d19aa89e87cc1601:pak07_dir.vpk > "$base"
 python3 -I tools/build_compat.py "$base" --check
 ```
 
-The builder verifies the input SHA-256, inserts [the browser recovery code](../src/build_browser.js) into the existing script and moves scheduling ahead of queue reads. It inserts [the Broker layout rules](../src/quickbuy_layout.css) in the private stylesheet before the existing 4:3 shop rules so those still win on a narrow screen. It verifies the script, CSS and archive integrity. Omit `--check` to write the root VPK, then rebuild both variants.
+The builder verifies the input SHA-256 and inserts [browser recovery](../src/build_browser.js) and [automatic positioning](../src/quickbuy_position.js) into the existing refresh. Scheduling stays ahead of queue reads. Placement runs after pricing and preview updates. The [private stylesheet](../src/quickbuy_layout.css) contains preview flow rules and the fixed fallback. The builder verifies the script, CSS and archive integrity. Omit `--check` to write the root VPK, then rebuild both variants.
 
 ## Rebuild or verify the 2- and 3-item VPKs
 
@@ -50,7 +50,7 @@ The test runs the packaged script against a mocked Panorama panel tree. It resol
 - a simulated Better Builds popup closing, hiding, reopening and losing panels during refresh
 - recovery from injected stale item HUD classes, with controls for a native browser, normal close, actual editing, conflicting state, missing panels and a disabled mod.
 
-The 24 layout cases use the reported frame and client 6965 styles to estimate occupied regions in 1080-high HUD units. They check the next price, preview spacing, Broker and ability clearance, and shop alignment with one or two shop listeners. They cannot verify live scaling, animation, clipping or other HUD transforms.
+The 24 fixed-layout cases use the reported frame and client 6965 styles to estimate occupied regions in 1080-high HUD units. Another 42 cases supply mock panel measurements. They cover all three variants, shifted origins, different scales, seasonal removal, wider inventories, a changing ability boundary, nearby obstacles, panel replacement and cleanup after measurement failures. They cannot verify live scaling, animation, clipping or other HUD transforms.
 
 The browser tests use the shared script once, with the 1-item CSS and two native visibility rules. They simulate the observed panel structure and inject the stale state. They cannot establish that the live client enters that state.
 
