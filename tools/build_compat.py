@@ -30,6 +30,7 @@ def replace_script(resource, source):
 
 def patch(source):
     helper = (ROOT / "src/build_browser.js").read_text(encoding="utf8")
+    helper += "\n" + (ROOT / "src/quickbuy_position.js").read_text(encoding="utf8")
     insert = "\tconst scheduleNextQuickbuyUpdate = () => {"
     start = "\t\tconst quickbuyTotalCostLabel = "
     end = "\t\tupdateUpcomingPreviewSlots(queueEntries);\n\t\tscheduleNextQuickbuyUpdate();"
@@ -37,7 +38,10 @@ def patch(source):
     # Schedule before reading volatile queue rows. A destroyed child must
     # not prevent the next refresh after the browser closes.
     source = source.replace(insert, textwrap.indent(helper, "\t") + "\n" + insert)
-    source = source.replace(end, "\t\tupdateUpcomingPreviewSlots(queueEntries);")
+    source = source.replace(end, (
+        "\t\tupdateUpcomingPreviewSlots(queueEntries);\n"
+        "\t\tupdateQuickbuyPosition(contextPanel);"
+    ))
     before_queue = (
         "\t\tif (contextPanel.IsValid && !contextPanel.IsValid()) return;\n"
         "\t\tscheduleNextQuickbuyUpdate();\n"

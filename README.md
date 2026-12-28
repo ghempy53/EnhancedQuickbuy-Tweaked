@@ -2,7 +2,7 @@
 
 A personal customization of the [**Enhanced QuickBuy**](https://gamebanana.com/mods/664041) mod for Deadlock by Aminsx, packaged as a single VPK in 1-, 2-, and 3-item HUD versions.
 
-The next item and its price now leave space for the Broker. See [compatibility with other mods](#compatibility-with-other-mods) before combining HUD packs.
+Quickbuy follows the end of the inventory as it grows or shrinks. Extra items stack when the row would reach the center abilities. See [compatibility with other mods](#compatibility-with-other-mods) before combining HUD packs.
 
 ## Downloads: choose how many HUD items to show
 
@@ -18,15 +18,15 @@ Use the filename `pak07_dir.vpk`. Remove any browser-added suffix such as ` (1)`
 
 | Version | Size in bytes |
 | --- | --- |
-| 1 item | 106856 |
-| 2 items | 106888 |
-| 3 items | 106872 |
+| 1 item | 115611 |
+| 2 items | 115643 |
+| 3 items | 115627 |
 
 [REVIEW.txt](REVIEW.txt) lists the SHA-256 of each.
 
 ## What changed
 
-- **Room for the Broker.** On widescreen the next item uses Deadlock’s updated position. The ready glow stays, and the corner count stays hidden. At 16:10 the extra previews stack. At 4:3 the next item sits above the Broker and the previews sit above the ability bar.
+- **Automatic placement.** The icon and price sit just past the last slot. When the inventory contracts, Quickbuy moves back with it. If a full-size item cannot fit before the abilities, the queue moves above the end of the inventory. No settings or extra mods are required.
 - **Simpler queue prices.** Item rows show their normal soul icon and price, without the added slash and cumulative amount.
 - **Total Cost at the top of the shop queue.** The original top box shows the full-queue total and remains visible at `0` when the queue is empty. There is no footer cost box or duplicate next-item amount in the shop.
 - **Aligned shop queue.** The two summary cards stay aligned with the list at 4:3 and with HUDs that report the shop state twice.
@@ -67,7 +67,9 @@ The top **Total Cost** box retains the original queue-total calculation, includi
 
 ## Compatibility with other mods
 
-Each row compares one companion with all three Quickbuy files. These are package and UI checks. Windows gameplay confirmation is still open.
+The layout reads the inventory, nearby HUD panels and the center ability bar. If it cannot measure the inventory, it uses the previous fixed layout. A redesigned HUD, artwork drawn outside a panel or a separate overlay can still need a compatibility update.
+
+Each row compares one companion with all three Quickbuy files. These are package and UI checks.
 
 | Companion reviewed | What to expect |
 | --- | --- |
@@ -82,7 +84,7 @@ Companions can conflict with each other. For example, Settings Plus and bytenode
 
 ## Verification status
 
-Checked against Deadlock client **6965**. All three VPKs passed archive checks, decompilation and 555 simulated checks covering HUD placement, pricing, visibility and browser transitions. Only the private stylesheet changed since [PR #3](https://github.com/ghempy53/EnhancedQuickbuy-Tweaked/pull/3). The last in-game report for all three variants was on 2026-11-30, before both fixes. See [build and test commands](tools/README.md).
+The previous [Broker fix](https://github.com/ghempy53/EnhancedQuickbuy-Tweaked/pull/4) cleared the Broker in a 2560×1440 Windows playtest. The adaptive version passed package checks and 597 simulated checks using the client **6965** HUD structure. Live repositioning still needs Windows confirmation. See [build and test commands](tools/README.md).
 
 ## Credits
 

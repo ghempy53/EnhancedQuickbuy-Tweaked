@@ -28,6 +28,7 @@ class Panel {
 		this.parent = parent || null;
 		this.text = '';
 		this.attrs = {};
+		this.style = {};
 		this.image = null;
 		if (parent) parent.children.push(this);
 	}
@@ -384,6 +385,173 @@ function browserFixture({ betterBuilds = true, hidden = false } = {}) {
 	const { tick, umm } = loadScript(ctx);
 	const advance = n => { for (let i = 0; i < n; i++) tick(); };
 	return { hud, core, shop, stats, editor, items, slots, ctx, manager, popup, selector, writes, advance, umm };
+}
+
+// Model screen pixels returned by Panorama, including a clamped HUD origin.
+// The inventory's width already includes its own 120% scaling.
+function liveHud(width, scale, edge, origin = 0) {
+	const f = browserFixture({ hidden: true });
+	for (const p of [f.shop, f.stats, f.items]) p.classes.clear();
+	const box = (panel, x, y, w, h) => {
+		panel.actualuiscale_x = panel.actualuiscale_y = scale;
+		panel.actuallayoutwidth = w * scale;
+		panel.actuallayoutheight = h * scale;
+		panel.GetPositionWithinWindow = () => ({ x: (origin + x) * scale, y: (1080 - y - h) * scale });
+		return panel;
+	};
+	box(f.items, 0, 0, width, 1080);
+	box(f.ctx, 0, 0, 800, 1080);
+	box(f.slots, 26, 20, edge - 26, 122).actualuiscale_x *= 1.2;
+	const bar = f.core.add('Panel', 'AbilitiesContainer').add('Panel', 'hud_signature');
+	box(bar, width / 2 - 189, 10, 378, 204);
+	const mini = f.ctx.FindChild('HudMini');
+	const label = f.ctx.FindChild('QuickbuyNextSoulsNeeded');
+	const previews = f.ctx.FindChild('QuickbuyUpcomingPreviewContainer');
+	setQueue(f.ctx, [800, 800, 800], 300);
+	return { ...f, box, bar, mini, label, previews };
+}
+
+function checkLiveHud(css, count) {
+	const rules = parseCss(css, 'flow-children');
+	const px = (p, key) => {
+		assert(/^\d+px$/.test(p.style[key]), p.id + ' missing ' + key);
+		return parseInt(p.style[key], 10);
+	};
+	for (const [width, edge, scale] of [
+		[1920, 494, 4 / 3], [1920, 384, 1], [1920, 582, 2], [1920, 633, 1],
+		[1728, 494, 1], [1728, 582, 1], [1440, 494, 8 / 9], [1440, 384, 1], [2520, 540, 1],
+	]) {
+		const f = liveHud(width, scale, edge, 120);
+		f.advance(3);
+		const x = px(f.mini, 'marginLeft') + 4;
+		const y = px(f.mini, 'marginBottom') + 20;
+		const limit = width / 2 - 189 - 8;
+		if (edge + 80 <= limit) assert.strictEqual(x, edge + 10);
+		else assert(y >= 150 && x + 70 <= edge, 'raise above inventory end');
+		assert.strictEqual(px(f.label, 'marginLeft'), x);
+		assert.strictEqual(px(f.label, 'marginBottom'), y + 76);
+		const boxes = [[x, y]];
+		const flow = resolved(rules, f.previews);
+		assert(['up', 'right'].includes(flow));
+		for (let i = 0; i < count - 1; i++) {
+			boxes.push([px(f.previews, 'marginLeft') + (flow === 'right' ? i * 78 : 0),
+				px(f.previews, 'marginBottom') + (flow === 'up' ? i * 112 : 0)]);
+		}
+		boxes.forEach(([a, b], index) => {
+			assert(a >= 0 && a + 70 <= limit && b + 104 <= 1080, 'stay on the inventory side of abilities');
+			assert(a >= edge + 8 || b >= 150, 'clear inventory');
+			for (const [u, v] of boxes.slice(0, index)) {
+				assert(Math.abs(a - u) >= 78 || Math.abs(b - v) >= 112, 'separate icons and prices');
+			}
+		});
+		checks++;
+	}
+}
+
+for (const [name, v] of Object.entries(variants)) {
+	if (name !== ORIGINAL) checkLiveHud(fs.readFileSync(path.join(DIR, v.css), 'utf8'), v.max);
+}
+
+// Same HUD instance, from a seasonal row to a shorter inventory and back.
+{
+	const f = liveHud(1920, 1, 384);
+	const section = f.slots.add('Panel');
+	const broker = f.box(section.add('Panel', 'ModPurchasedPanelChristmasBroker'), 390, 20, 100, 100);
+	f.advance(2);
+	assert.strictEqual(f.mini.style.marginLeft, '500px', 'out-of-flow Broker artwork');
+	broker.visible = false;
+	f.advance(2);
+	assert.strictEqual(f.mini.style.marginLeft, '390px', 'hidden Broker releases its space');
+	f.slots.children = [];
+	f.advance(2);
+	assert.strictEqual(f.label.style.marginLeft, '394px', 'removed Broker');
+	f.box(f.slots, 26, 20, 565, 122);
+	f.advance(2);
+	assert.strictEqual(f.label.style.marginLeft, '601px', 'a wider inventory with no known seasonal ID');
+	assert(f.ctx.BHasClass('EqbStackPreviews'));
+	f.box(f.bar, 663, 10, 594, 204);
+	f.advance(2);
+	assert(parseInt(f.mini.style.marginBottom, 10) >= 130, 'expanded center bar forces a lift');
+	f.box(f.slots, 26, 20, 358, 122);
+	f.advance(2);
+	assert(f.ctx.BHasClass('EqbRowPreviews') && !f.ctx.BHasClass('EqbStackPreviews'));
+	assert.strictEqual(f.mini.style.marginBottom, '0px');
+	assert.strictEqual(f.label.FindChild('QuickbuyNextSoulsNeededLabel').text, '500');
+	checks++;
+}
+
+{
+	const f = liveHud(1920, 1, 494);
+	const neighbor = f.box(f.slots.GetParent().add('Panel', 'NewFeature'), 496, 20, 90, 104);
+	f.advance(2);
+	assert.strictEqual(f.label.style.marginLeft, '596px', 'space after a new sibling');
+	assert(f.ctx.BHasClass('EqbStackPreviews'));
+	neighbor.visible = false;
+	f.advance(2);
+	assert.strictEqual(f.label.style.marginLeft, '504px');
+	assert(f.ctx.BHasClass('EqbRowPreviews'));
+	checks++;
+}
+
+{
+	const f = liveHud(1440, 1, 494);
+	const blocker = f.slots.GetParent().add('Panel', 'TallHudPanel');
+	f.box(blocker, 375, 165, 100, 875);
+	f.advance(2);
+	assert(parseInt(f.label.style.marginLeft, 10) + 70 <= 367);
+	assert(parseInt(f.previews.style.marginBottom, 10) + 216 <= 1080);
+	checks++;
+}
+
+{
+	const f = liveHud(1728, 1, 494);
+	const health = f.core.add('Panel', 'gameplay_hud').add('Panel', 'health_and_abilities_container');
+	const bars = health.add('Panel', 'HealthBarContent').add('Panel', 'hud_health_bars');
+	f.box(bars, 578, 150, 90, 190);
+	f.advance(2);
+	assert.strictEqual(f.label.style.marginLeft, '504px', 'primary stays put');
+	assert(parseInt(f.previews.style.marginLeft, 10) + 70 <= 570, 'raised previews avoid health');
+	checks++;
+}
+
+for (const invalidate of [
+	f => { f.slots.actuallayoutwidth = 0; },
+	f => { f.slots.visible = false; },
+	f => { f.slots.id = 'RenamedInventory'; },
+	f => { f.ctx.actualuiscale_x = 0; },
+	f => { f.ctx.GetPositionWithinWindow = undefined; },
+	f => { f.slots.GetPositionWithinWindow = () => { throw new Error('detached panel'); }; },
+	f => { f.items.classes.add('gShopOpen'); },
+	f => { f.items.classes.add('gEditingBuilds'); },
+	f => f.umm('enabled', false),
+	f => setQueue(f.ctx, [], 0),
+]) {
+	const f = liveHud(1920, 1, 384);
+	f.advance(2);
+	assert(f.ctx.BHasClass('EqbRowPreviews'));
+	invalidate(f);
+	f.advance(2);
+	assert(!f.ctx.BHasClass('EqbRowPreviews') && !f.ctx.BHasClass('EqbStackPreviews'));
+	for (const panel of [f.mini, f.label, f.previews]) {
+		assert.strictEqual(panel.style.marginLeft, null);
+		assert.strictEqual(panel.style.marginBottom, null);
+	}
+	assert.deepStrictEqual(f.writes, [], 'no writes to the inventory');
+	checks++;
+}
+
+{
+	const f = liveHud(1920, 1, 494);
+	let writes = 0;
+	f.mini.style = new Proxy({}, { set(obj, key, value) { writes++; obj[key] = value; return true; } });
+	f.advance(10);
+	assert.strictEqual(writes, 2, 'a stationary HUD must not be rewritten');
+	f.label.id = 'Removed';
+	const replacement = f.ctx.add('Panel', 'QuickbuyNextSoulsNeeded');
+	f.advance(2);
+	assert.strictEqual(replacement.style.marginLeft, '504px', 'replacement panel is positioned');
+	assert.strictEqual(f.label.style.marginLeft, null, 'no stale override on the old child');
+	checks++;
 }
 
 for (const close of ['hidden', 'removed']) {

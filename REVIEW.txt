@@ -1,7 +1,70 @@
-EnhancedQuickbuy-Tweaked — Broker clearance and HUD compatibility
+EnhancedQuickbuy-Tweaked — Automatic gameplay queue placement
 Review date: 2026-12-28
 
 CURRENT PACKAGES
+
+pak07_dir.vpk  (1 item, 115611 bytes)
+4fea7b9f392b8f73e4ce88fb919c8cf00ebeda6b97246a5342adba1b1c72f33b
+variants/2-items/pak07_dir.vpk  (115643 bytes)
+0f94c01764541eae52ca8de45a792508cb0f31bd8a573b6591d707607767ca11
+variants/3-items/pak07_dir.vpk  (115627 bytes)
+fe21e28537634247c9ab07b825580a29508e363ba67105133b68a1d1f3774411
+
+WINDOWS BASELINE
+
+Following PR #4 the player confirmed that the next item cleared the
+Christmas Broker at 2560x1440 and approved the spacing. The exact
+installed variant, hash and Windows client number were not reported.
+The previous package held the same position when the inventory shrank.
+
+HOW THE QUEUE MOVES
+
+The cached client 6965 reference below puts ModsContainer and Quickbuy
+under LowerLeft. In styles/hud.css (3472–3483) the inventory fits its
+children and includes a 120% scale. In layout/hud.xml (317–340) the
+center icons live in AbilitiesContainer > hud_signature. The parent is
+1140 units wide, while the child fits the actual ability row.
+
+Use the existing refresh to convert measured screen pixels to Quickbuy
+units once, accounting for the HUD origin. Place the first visible icon
+10 units past the inventory, leaving space for the ready glow. Keep at
+least 8 units before the ability row and reserve the usual center area
+when the row is hidden. Prefer a single row, then stack the previews.
+If the next item alone would cross the limit, try above the last slot.
+Avoid measured neighboring panels, currency and health where possible.
+The visible Broker has a minimum allowance because its art can extend
+outside the flow. A hidden or removed Broker no longer sets that minimum.
+
+The measurement pattern is supported by community usage in Settings
+Plus 5.9 (sp_hud, showTip and position) and Better Builds 1.0.0
+(build_gem, fitHost). Live behavior in this HUD remains unverified.
+No new timer or shared override. The two layouts and entry style are
+unchanged from 71a0dbe. The private script and stylesheet change.
+Only Quickbuy panels receive placement overrides. Missing measurements
+or unsupported arrangements revert to the previous fixed rules.
+
+EVIDENCE AND LIMITS
+
+All three variants rebuilt exactly. Archive checks, decompilation and
+597 local cases passed, or 767 with the optional reference stylesheet.
+An additional offline sweep used 291 inventory edges from 360 to 650,
+five sudden changes, four aspect ratios, three UI scales and all three
+variants. Seven runs varied screen origin, pixel rounding, health,
+currency and a tall neighboring panel. All 74,592 synthetic layouts
+passed the bounds and spacing checks. These results describe the mock.
+They cannot guarantee visibility under arbitrary transforms, art drawn
+outside panel bounds, detached overlays or incompatible replacements.
+
+When an inventory section next appears or disappears, watch whether
+the icon and price follow its end without covering the ability bar.
+If they overlap, stop and restore the 71a0dbe package with the game closed.
+
+========================================================================
+
+EnhancedQuickbuy-Tweaked — Broker clearance and HUD compatibility
+Review date: 2026-12-28
+
+PREVIOUS PACKAGES (71a0dbe)
 
 pak07_dir.vpk  (1 item, 106856 bytes)
 d08ad38b2787d882717b85ecd9e59a46bc6750bbe6f03358f269044195d4d3c0
@@ -90,9 +153,7 @@ browser cases from PR #3. Including the optional reference CSS gives 725.
 The mock estimates rectangles. It cannot verify actual pixels, HUD scale,
 special HUD modes, health bar transforms or clipped effects in Windows.
 
-At 2560x1440 with the Broker visible, queue an item and close the shop.
-Check for a clear gap before the next icon and price. If covered, stop
-and restore the previous Quickbuy VPK from 81cafae with the game closed.
+The 2560x1440 Broker overlap check passed after PR #4.
 
 ========================================================================
 
