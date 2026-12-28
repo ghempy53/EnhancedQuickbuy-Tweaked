@@ -1,0 +1,93 @@
+/* Match Deadlock's Broker clearance. The visible icon sits 4px inside
+   HudMini. Keep its price aligned and the first preview 80px to its right. */
+.HudQuickbuyElement
+{
+	margin-left: 500px;
+}
+
+#QuickbuyNextSoulsNeeded
+{
+	margin-left: 504px;
+}
+
+#QuickbuyUpcomingPreviewContainer
+{
+	margin-left: 584px;
+}
+
+/* At 16:10 the third icon would run into the centered abilities.
+   Settings Plus can also add a 73px strip to the 120%-scale inventory. */
+.AspectRatio16x10 #QuickbuyUpcomingPreviewContainer,
+.sp-old-investment-bars #QuickbuyUpcomingPreviewContainer
+{
+	flow-children: up;
+}
+
+.AspectRatio16x10 .QuickbuyUpcomingPreviewSlot,
+.sp-old-investment-bars .QuickbuyUpcomingPreviewSlot
+{
+	margin-right: 0px;
+	margin-top: 8px;
+}
+
+.sp-old-investment-bars #HudMini
+{
+	margin-left: 590px;
+}
+
+.sp-old-investment-bars #QuickbuyNextSoulsNeeded
+{
+	margin-left: 594px;
+}
+
+.sp-old-investment-bars #QuickbuyUpcomingPreviewContainer
+{
+	margin-left: 674px;
+}
+
+/* With the extra strip at 16:10 there is only room for one column. */
+.sp-old-investment-bars.AspectRatio16x10 #QuickbuyUpcomingPreviewContainer,
+.sp-old-investment-bars .AspectRatio16x10 #QuickbuyUpcomingPreviewContainer
+{
+	margin-left: 594px;
+	margin-bottom: 132px;
+}
+
+/* 4:3 has no space beside the Broker. Lift the next item above it,
+   then start the previews above the abilities and clear of the health bar. */
+.AspectRatio4x3 #HudMini
+{
+	margin-left: 448px;
+	margin-bottom: 142px;
+}
+
+.AspectRatio4x3 #QuickbuyNextSoulsNeeded
+{
+	margin-left: 452px;
+	margin-bottom: 238px;
+}
+
+.AspectRatio4x3 #QuickbuyUpcomingPreviewContainer
+{
+	margin-left: 564px;
+	margin-bottom: 274px;
+	flow-children: right;
+}
+
+.AspectRatio4x3 .QuickbuyUpcomingPreviewSlot
+{
+	margin-right: 8px;
+	margin-top: 0px;
+}
+
+/* An extra shop listener on an outer HUD must not shift the queue
+   independently of the two cards. The 4:3 shop overrides follow below. */
+.gShopOpen .gShopOpen .QuickbuyQueueOuter
+{
+	margin-left: 90px;
+}
+
+.gShopOpen .HudQuickbuyElement
+{
+	margin-left: 290px;
+}

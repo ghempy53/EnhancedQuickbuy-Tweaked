@@ -1,7 +1,105 @@
+EnhancedQuickbuy-Tweaked — Broker clearance and HUD compatibility
+Review date: 2026-12-28
+
+CURRENT PACKAGES
+
+pak07_dir.vpk  (1 item, 106856 bytes)
+d08ad38b2787d882717b85ecd9e59a46bc6750bbe6f03358f269044195d4d3c0
+variants/2-items/pak07_dir.vpk  (106888 bytes)
+5df4ff5deed0a514ff195f33cf92f7a68e65c2354dda2f38e498fd8cc9f2353c
+variants/3-items/pak07_dir.vpk  (106872 bytes)
+7e0941aba85ca3a8977fee898377f32d9cc4262e75025d75f41e84f6c6bdf835
+
+GAME FILES AND REPORT
+
+Compared the earlier client 6913 reference (f01138fa6ce7) with client
+6965, SourceRevision 11368517, dated 2026-12-25. Public snapshot used
+https://github.com/SteamTracking/GameTracking-Deadlock/tree/7710b45d095368535a94595755d14ae212893aba/game/citadel/pak01_dir/panorama
+
+The 26-file dependency review found changes to the HUD and hero shop
+layouts and styles, purchased items style and Quickbuy style. Both stock
+Quickbuy layouts and the entry stylesheet were unchanged. The shop now
+has a Broker tab. The purchased panel has new seasonal art and icon
+scaling (styles/citadel_mods_purchased_panel.css, lines 56–79).
+The Broker and Quickbuy share the lower left HUD (layout/hud.xml,
+lines 317–335). In styles/hud_quickbuy.css, lines 169–183, Valve moved
+the gameplay inset from 390 to 500 and the shop override from 90 to 290.
+EnhancedQuickbuy uses its own stylesheet, so it missed that change.
+
+The 2560x1440 report shows a next item near x524–615 over the Broker,
+whose visible art extends to about x648. The centered abilities begin
+near x1028. The mod's old 394-unit icon inset predicts x525. Moving
+the icon and price to 504 and the first preview to 584 predicts x672
+through x976 with three items, before glow and animation. These are
+estimates based on the reported frame, with other installed mods unknown.
+
+Only panorama/styles/eqb_quickbuy.vcss_c changed against 81cafae in
+each VPK. The script, both layouts and entry style are byte-identical.
+The private rules keep the shop list aligned to its own two-card header
+at 90 units (17 at 4:3), even under two gShopOpen ancestors. The 290
+shop inset applies to the stock mini element, hidden while shopping.
+At 16:10 previews stack upward. At 4:3 the next item moves above the
+inventory and previews clear the top of the centered abilities.
+Settings Plus's optional 68+5 strip at 120% scale needs 87.6 more units.
+Its sp-old-investment-bars class moves the group 90 units on wide HUDs.
+No new shared resource, listener, polling or companion dependency.
+
+COMPANION PACKAGE CHECKS
+
+GameBanana file IDs identify the downloads below. Compared all three
+variants against each archive independently using Modlock v0.1.150
+vpk list, matching full case-folded paths. Extracted all common files
+and confirmed that their bytes differ. No third-party files were added.
+
+  Companion                  File ID   Paths   Shared with Quickbuy
+  Better Builds 1.0.0        1841733       5     0
+  bytenode 1.0.6H1           1949112      18     0
+  Settings Plus 5.9 base     1949299      67     0
+  Universal Mod Manager      1847473       4     0
+  Colorful Upgrades 1.3      1837704       8     0
+  Clear UI 1.3.4             1903838       8     0
+  Deadlock Utils 3.2.0       1871149      23     0
+  CompLock Addons 2.9.0      1958093      17     1
+  QOL Lock 4.1.1             1948906    2611     4
+
+CompLock and QOL Lock replace panorama/layout/hud_quickbuy.vxml_c.
+QOL Lock also owns panorama/layout/hud_quickbuy_entry.vxml_c,
+panorama/styles/hud_quickbuy_entry.vcss_c and
+panorama/scripts/hud_quickbuy_total_summary.vjs_c. Both also override
+the build browser popup. One Quickbuy implementation should own it and
+its controls. Renaming the VPK cannot merge competing layouts.
+
+The other seven packages have no direct intersection. Clear UI and
+standalone Deadlock Utils replace layout/hud.xml and lack the Broker
+panel. ClearUiHideQuickBuy can hide the whole widget. Settings Plus and
+bytenode both replace the standard HUD, shop and Quickbuy styles. This
+mod references its own Quickbuy stylesheet. UMM, Colorful Upgrades and
+Settings Plus each supply different base_hud and base_dashboard layouts.
+Colorful Upgrades and Better Builds ship the same pak01_dir.vpk name.
+Pairwise results do not establish compatibility of a whole mod stack.
+
+CHECKS AND REMAINING OBSERVATION
+
+Rebuilt all variants exactly. Archive CRC32 and MD5 checks, stylesheet
+round trips, resource alignment and Modlock decompilation passed. The
+previous main fails the new 16:9 Broker check. Disabling the narrow
+stack causes the 16:10 third item to cross the ability boundary. Removing
+the extra strip allowance reproduces a separate Broker overlap.
+555 simulated checks passed, including 24 placement cases and the 21
+browser cases from PR #3. Including the optional reference CSS gives 725.
+The mock estimates rectangles. It cannot verify actual pixels, HUD scale,
+special HUD modes, health bar transforms or clipped effects in Windows.
+
+At 2560x1440 with the Broker visible, queue an item and close the shop.
+Check for a clear gap before the next icon and price. If covered, stop
+and restore the previous Quickbuy VPK from 81cafae with the game closed.
+
+========================================================================
+
 EnhancedQuickbuy-Tweaked — Better Builds browser dismissal
 Review date: 2026-12-21
 
-CURRENT PACKAGES
+PREVIOUS PACKAGES (81cafae)
 
 pak07_dir.vpk  (1 item, 104856 bytes)
 5cb97391e4159b44f41b6021a8885f8fe1f3db3ae18001d1e59175e889ed3819

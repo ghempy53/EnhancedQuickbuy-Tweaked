@@ -1,4 +1,4 @@
-"""Rebuild the one-item VPK from the tested cad9bed package and the HUD fix."""
+"""Rebuild the one-item VPK from cad9bed with browser recovery and HUD placement."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -13,6 +13,7 @@ import vpk  # noqa: E402
 
 BASE_SHA256 = "8e2e447b22269fa449acfa80b32aaceb9e0abda0a0977b13d8ad6ce7ac66a4cc"
 SCRIPT = "panorama/scripts/hud_quickbuy_total_summary.vjs_c"
+STYLE = "panorama/styles/eqb_quickbuy.vcss_c"
 
 
 def replace_script(resource, source):
@@ -55,9 +56,20 @@ def build(base):
     assert replace_script(resource, source) == resource
     updated = patch(source.decode("utf8")).encode("utf8")
     files[SCRIPT] = replace_script(resource, updated)
+
+    resource = files[STYLE]
+    css = res.css_text(resource)
+    assert res.rebuild_css(resource, css) == resource
+    shop = b"/* Fit the two-card summary beside the 4:3 shop"
+    assert css.count(shop) == 1
+    layout = (ROOT / "src/quickbuy_layout.css").read_bytes()
+    css = css.replace(shop, layout + b"\n" + shop)
+    files[STYLE] = res.rebuild_css(resource, css)
+
     result = vpk.write(files, info["order"])
     checked, _ = vpk.parse(result)
     assert checked == files and res.script_text(checked[SCRIPT]) == updated
+    assert res.css_text(checked[STYLE]) == css
     return result
 
 
