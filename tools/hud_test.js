@@ -1,12 +1,11 @@
 'use strict';
 // Runs the packaged quickbuy script against a mocked Panorama tree and evaluates the
-// packaged stylesheet's `visibility` cascade to count visible gameplay-HUD items.
+// packaged stylesheet's visibility and layout rules.
 //
 //   python3 -I tools/extract_test_inputs.py <dir> [--original <original_vpk>]
 //   node tools/hud_test.js <dir>
 //
-// The mock covers panel structure, classes and text only. It does not render Panorama,
-// so layout, overlap and clipping are out of scope.
+// Bounds are estimates in 1080-high HUD units. The mock cannot render Panorama.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -128,8 +127,8 @@ const loadScript = ctx => {
 	return { tick, umm };
 };
 
-// ---------- CSS visibility cascade ----------
-const parseCss = text => {
+// ---------- CSS cascade for one property ----------
+const parseCss = (text, property = 'visibility') => {
 	text = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;/g, '');
 	// strip @keyframes blocks (nested braces)
 	let out = '';
@@ -147,9 +146,9 @@ const parseCss = text => {
 	let order = 0;
 	for (const m of out.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
 		const decls = m[2].split(';').map(d => d.trim()).filter(Boolean);
-		const vis = decls.filter(d => /^visibility\s*:/.test(d)).map(d => d.split(':')[1].trim());
+		const values = decls.filter(d => d.split(':')[0].trim() === property).map(d => d.split(':')[1].trim());
 		const ord = order++;
-		if (!vis.length) continue;
+		if (!values.length) continue;
 		for (const sel of m[1].split(',').map(s => s.trim()).filter(Boolean)) {
 			assert(!/[>+~]/.test(sel), `unsupported combinator in ${sel}`);
 			const compounds = sel.split(/\s+/).map(c => {
@@ -163,7 +162,7 @@ const parseCss = text => {
 				return t;
 			});
 			const spec = compounds.reduce((a, c) => [a[0] + c.ids.length, a[1] + c.classes.length + c.pseudo.length, a[2] + (c.type ? 1 : 0)], [0, 0, 0]);
-			rules.push({ sel, compounds, spec, order: ord, value: vis[vis.length - 1] });
+			rules.push({ sel, compounds, spec, order: ord, value: values[values.length - 1] });
 		}
 	}
 	return rules;
@@ -186,11 +185,75 @@ const matches = (p, compounds) => {
 
 const cmp = (x, y) => (x.spec[0] - y.spec[0]) || (x.spec[1] - y.spec[1]) || (x.spec[2] - y.spec[2]) || (x.order - y.order);
 
-const ownVisibility = (rules, p) => {
+const resolved = (rules, p, fallback) => {
 	const hits = rules.filter(r => matches(p, r.compounds)).sort(cmp);
-	return hits.length ? hits[hits.length - 1].value : 'visible';
+	return hits.length ? hits[hits.length - 1].value : fallback;
 };
+const ownVisibility = (rules, p) => resolved(rules, p, 'visible');
 const isShown = (rules, p) => { for (let a = p; a; a = a.parent) if (ownVisibility(rules, a) === 'collapse') return false; return true; };
+
+// The 2560x1440 report places the Broker's right edge near 486 HUD units
+// and the centered abilities at +/-189. Allow room for the inventory panel
+// (including Settings Plus's optional 73px strip at 120% scale).
+function checkLayout(css, count) {
+	const properties = new Map();
+	const get = (panel, key, fallback) => {
+		if (!properties.has(key)) properties.set(key, parseCss(css, key));
+		return resolved(properties.get(key), panel, fallback);
+	};
+	const px = (panel, key) => {
+		const value = get(panel, key, key.startsWith('margin-') ? '0px' : undefined);
+		assert(/^\d+px$/.test(value), value);
+		return parseInt(value, 10);
+	};
+	for (const [ratio, width] of [['16x9', 1920], ['21x9', 2520], ['16x10', 1728], ['4x3', 1440]]) {
+		for (const bars of [false, true]) {
+			const { hud, ctx } = buildTree();
+			hud.SetHasClass('AspectRatio' + ratio, true);
+			hud.SetHasClass('sp-old-investment-bars', bars);
+			const mini = ctx.FindChild('HudMini');
+			const icon = mini.FindChild('HudMiniContents');
+			const label = ctx.FindChild('QuickbuyNextSoulsNeeded');
+			const previews = ctx.FindChild('QuickbuyUpcomingPreviewContainer');
+			const left = px(mini, 'margin-left') + px(icon, 'margin');
+			const bottom = px(mini, 'margin-bottom') + px(mini, 'height') - px(icon, 'height') - px(icon, 'margin');
+			const context = `${count}-item HUD, ${ratio}, investment bars=${bars}`;
+			assert.strictEqual(px(label, 'margin-left'), left, context);
+			assert.strictEqual(px(label, 'margin-bottom'), bottom + px(icon, 'height') + 6, context);
+			assert.strictEqual(px(label, 'width'), px(icon, 'width'), context);
+			const top = px(label, 'margin-bottom') + px(label, 'height');
+			const boxes = [{ x: left, y: bottom, right: left + px(icon, 'width'), top }];
+			const flow = get(previews, 'flow-children');
+			assert(['right', 'up'].includes(flow));
+			let x = px(previews, 'margin-left');
+			let y = px(previews, 'margin-bottom');
+			for (const slot of previews.children.slice(0, count - 1)) {
+				const [price, image] = slot.children;
+				const w = Math.max(px(price, 'width'), px(image, 'width'));
+				const h = px(price, 'height') + px(price, 'margin-bottom') + px(image, 'height');
+				boxes.push({ x, y, right: x + w, top: y + h });
+				if (flow === 'right') x += w + px(slot, 'margin-right');
+				else y += h + px(slot, 'margin-top');
+			}
+			boxes.forEach(({ x, y, right }, i) => {
+				assert(x >= 494 + (bars ? 88 : 0) || y >= 142, context + ' overlaps Broker');
+				assert(right <= width / 2 - 189 || y >= 220, context + ' overlaps abilities');
+				for (const earlier of boxes.slice(0, i)) {
+					assert(x >= earlier.right + 6 || y >= earlier.top + 6, context + ' overlapping or out of order');
+				}
+			});
+			const header = ctx.add('Panel', '', 'QuickbuyShopSummaryContainer');
+			const queue = ctx.add('Panel', 'QuickBuyQueueContainer').add('Panel', '', 'QuickbuyQueueOuter');
+			ctx.SetHasClass('gShopOpen', true);
+			assert.strictEqual(px(header, 'margin-left'), ratio === '4x3' ? 17 : 90, context + ' shop inset');
+			for (const nested of [false, true]) {
+				hud.SetHasClass('gShopOpen', nested);
+				assert.strictEqual(px(queue, 'margin-left'), px(header, 'margin-left'), context + ' shop alignment');
+			}
+			checks++;
+		}
+	}
+}
 
 // ---------- scenarios ----------
 const ORIGINAL = 'original mod (reference)';
@@ -208,8 +271,10 @@ if (!fs.existsSync(path.join(DIR, variants[ORIGINAL].css))) {
 const PRICES = [800, 500, 1250, 3000, 6200, 400];
 let checks = 0;
 for (const [name, v] of Object.entries(variants)) {
+	const css = fs.readFileSync(path.join(DIR, v.css), 'utf8');
+	if (name !== ORIGINAL) checkLayout(css, v.max);
 	const before = checks;
-	const rules = parseCss(fs.readFileSync(path.join(DIR, v.css), 'utf8'));
+	const rules = parseCss(css);
 	const summary = [];
 	for (const pcSetting of [undefined, 1, 2, 3, 4, 5]) {
 		for (let qlen = 0; qlen <= 6; qlen++) {

@@ -1,16 +1,17 @@
 4:3 compatibility test
 
-Keep your 4:3 HUD (pak48_dir.vpk) and replace only Enhanced Quickbuy with
-this pak07_dir.vpk. Do not load the old and new Quickbuy VPKs together.
+Keep your 4:3 HUD installed separately (bytenode 1.0.6H1 ships as
+pak11_dir.vpk). Replace only Enhanced Quickbuy with one pak07_dir.vpk.
+With the game closed, save the previous file outside the loaded folders.
 
 At 1280x960:
 1. Open the shop. Confirm the Quick Buy and Total Cost cards have their
    backgrounds/icons and align above the queue, without covering the shop.
 2. Add, reorder, and remove items; fill and scroll a long queue. Check that
    rows show normal prices without fractions and all buttons still work.
-3. Close the shop. Confirm one next-item icon, its soul counter, and the
-   ready-to-buy glow appear without a count or blue corner patch. Buy or
-   remove the first item and confirm the next icon and amount update.
+3. Close the shop. At 4:3 the next item and its price should be above
+   the Broker with no count or blue corner patch. Stop if the Broker
+   is covered. Buy or remove the first item and check the next amount.
 4. Confirm the 4:3 HUD's health, abilities, item slots, and shop layout
    remain usable. Also check the usual widescreen setup for regressions.
 
@@ -25,12 +26,13 @@ the 4:3 HUD, then again at your usual widescreen resolution without it.
 Queue at least four items:
 5. Close the shop. Confirm the 2-item file shows the next item plus one
    preview, and the 3-item file shows the next item plus two previews.
-   The previews must not cover item slots, abilities, or other HUD.
+   At 4:3 look above the abilities for previews. At 16:10 the previews
+   stack upwards. Neither should cover the health bar or abilities.
 6. Hold 300 souls and queue three different 800-soul items, none of
-   which upgrades another, with no queued sales. From left to right the
+   which upgrades another, with no queued sales. In queue order the
    amounts should read 500, 1300, 2100. The 2-item file shows only 500
    and 1300. Queue one 800-soul item for sale: the amounts drop by 400.
-7. Buy or remove the first item and confirm the previews shift left.
+7. Buy or remove the first item and confirm the previews advance.
    Open the shop, die, or clear the queue and confirm the previews hide.
 8. If Universal Mod Manager is installed, set Items shown to 1 and
    confirm only the next item remains. Set it to 5 and confirm the count
